@@ -20,7 +20,9 @@ WhiteCrow runs as a zero-UI action loop anchored inside Telegram:
 
 `Telegram -> FastAPI Webhook -> LangGraph Runtime -> PostgreSQL State -> Tools`
 
-*(Add your Excalidraw architecture diagram here: `![WhiteCrow Architecture](./docs/architecture.png)`)*
+![WhiteCrow architecture](docs/whitecrow-architecture.png)
+
+*Editable source: [`docs/whitecrow-architecture.excalidraw`](docs/whitecrow-architecture.excalidraw)*
 
 1. **You text a task:** Send a message in Telegram just like you would to a human assistant.
 2. **It does the legwork:** WhiteCrow plans the steps and runs safe tools (like web search) automatically in the background.
@@ -47,7 +49,7 @@ Built to be simple, fast, and hard to break:
 
 ### 1. Clone the repo
 ```bash
-git clone [https://github.com/vrushabhsgit/WhiteCrow.git](https://github.com/vrushabhsgit/WhiteCrow.git)
+git clone https://github.com/vrushabhsgit/WhiteCrow.git
 cd WhiteCrow
 ```
 
@@ -56,7 +58,7 @@ cd WhiteCrow
 OPENAI_API_KEY=your_api_key
 TELEGRAM_BOT_TOKEN=your_telegram_bot_token
 DATABASE_URL=postgresql://user:password@localhost:5432/whitecrow
-WEBHOOK_URL=[https://your-domain.com/webhook/telegram](https://your-domain.com/webhook/telegram)
+WEBHOOK_URL=https://your-domain.com/webhook/telegram
 ```
 
 ### 3. Boot it up with Docker

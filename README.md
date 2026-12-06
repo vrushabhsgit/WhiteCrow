@@ -1,68 +1,70 @@
 # WhiteCrow
 
-A zero-UI, crash-proof personal action agent that lives inside Telegram.
+**A personal AI assistant that lives in Telegram and actually gets things done.**
 
-Most AI agent demos break the moment a task takes longer than 30 seconds or requires a hard approval boundary. WhiteCrow is an open-source runtime built to solve two core reliability problems for autonomous assistants: **durable state across server restarts** and **deterministic human-in-the-loop approvals** directly inside chat.
+No new app to download. No bloated web dashboard to babysit. Just text WhiteCrow like you would text a real assistant, and let it handle the work.
 
-## Architecture
+## Why WhiteCrow Exists
 
-WhiteCrow replaces traditional web dashboards with a messenger-first webhook architecture backed by PostgreSQL checkpointing.
+Most AI tools today are just glorified chatbots. They give you a wall of text and still expect you to do the actual work. 
 
-`Telegram Bot -> FastAPI Webhook -> LangGraph State Machine -> PostgreSQL (AsyncPostgresSaver) -> Tools`
+Real life does not happen in a browser tab. When you need something researched, drafted, or sent, you should be able to fire off a quick message in Telegram and move on with your day.
 
-*(Add your Excalidraw architecture diagram here: `![Architecture](./docs/architecture.png)`)*
+WhiteCrow is built from day one to be a real, daily-driver personal assistant for myself and eventually for everyone else. That means solving the two things that break almost every AI agent in the wild:
+1. **Memory that never dies:** Real tasks take minutes or hours, not seconds. If a server restarts mid-task, your assistant should not forget what it was doing.
+2. **Trust before action:** An assistant should be autonomous on the boring stuff (searching, reading, drafting) and pause to ask you directly in chat before doing anything irreversible (like sending an email or confirming a booking).
 
-### How It Works
-1. **Zero-UI Interface:** You send a task directly in Telegram. No dashboard or web app required.
-2. **Webhook Receiver:** FastAPI receives the incoming Telegram update, maps the chat session to a persistent `thread_id`, and invokes the agent.
-3. **Stateful Execution:** LangGraph runs the reasoning loop and calls safe, read-only tools (such as web search) automatically.
-4. **Hard Approval Gate:** Before executing any risky or hard-to-reverse action (such as sending an external email or confirming a booking), the graph hits `interrupt()`, persists its exact state to PostgreSQL, and asks for confirmation in Telegram.
-5. **Crash Recovery:** Because every step is checkpointed via `AsyncPostgresSaver`, the server can crash or restart while waiting for your reply. Once you approve or reject in chat, FastAPI resumes the exact `thread_id` using `Command(resume=...)`.
+## How It Works
 
-## Tech Stack
+WhiteCrow runs as a zero-UI action loop anchored inside Telegram:
 
-- **Agent Runtime:** Python, LangGraph (`StateGraph`, `interrupt()`, `Command`)
-- **Persistence:** PostgreSQL, `langgraph-checkpoint-postgres` (`AsyncPostgresSaver`), `psycopg_pool`
-- **Backend & Webhooks:** FastAPI, Uvicorn
-- **Interface:** Telegram Bot API
+`Telegram -> FastAPI Webhook -> LangGraph Runtime -> PostgreSQL State -> Tools`
+
+*(Add your Excalidraw architecture diagram here: `![WhiteCrow Architecture](./docs/architecture.png)`)*
+
+1. **You text a task:** Send a message in Telegram just like you would to a human assistant.
+2. **It does the legwork:** WhiteCrow plans the steps and runs safe tools (like web search) automatically in the background.
+3. **It asks when it matters:** Before executing a high-stakes action, WhiteCrow pauses its execution graph, saves its exact state to PostgreSQL, and sends you a quick confirmation in Telegram.
+4. **It recovers from anything:** Even if the backend crashes or restarts while waiting for your reply, WhiteCrow picks up the exact conversation thread the second you reply and finishes the job.
+
+## Under the Hood
+
+Built to be simple, fast, and hard to break:
+
+- **Interface:** Telegram Bot API (zero-UI)
+- **Brain & Control Flow:** Python, LangGraph (`StateGraph`, `interrupt()`, `Command`)
+- **Durable Memory:** PostgreSQL with `AsyncPostgresSaver` (`langgraph-checkpoint-postgres`)
+- **Backend:** FastAPI, Uvicorn
 - **Deployment:** Docker, Docker Compose
 
-## Core Features (MVP)
+## Run It Yourself
 
-- **Zero-UI Messenger Control:** Trigger tasks, monitor progress, and approve actions entirely from Telegram.
-- **Crash-Proof Checkpointing:** Full state persistence in PostgreSQL so multi-hour tasks survive process restarts.
-- **Deterministic Risk Boundaries:** Strict separation between auto-approved read tools and gated write/action tools.
-- **Bounded Execution:** Automatic retry limits with clean `NEEDS_HUMAN` escalation when tools fail repeatedly.
-
-## Quick Start
-
-### Prerequisites
+### Requirements
 - Python 3.11+
 - PostgreSQL 15+ (or Docker)
-- A Telegram Bot Token (from `@BotFather`)
-- LLM API Key
+- A Telegram Bot Token (via `@BotFather`)
+- An LLM API Key
 
-### 1. Clone the repository
+### 1. Clone the repo
 ```bash
 git clone [https://github.com/vrushabhsgit/WhiteCrow.git](https://github.com/vrushabhsgit/WhiteCrow.git)
 cd WhiteCrow
 ```
 
-### 2. Configure environment variables
-Create a `.env` file in the root directory:
+### 2. Set up your `.env`
 ```env
-OPENAI_API_KEY=your_llm_api_key
+OPENAI_API_KEY=your_api_key
 TELEGRAM_BOT_TOKEN=your_telegram_bot_token
 DATABASE_URL=postgresql://user:password@localhost:5432/whitecrow
-WEBHOOK_URL=https://your-public-url/webhook/telegram
+WEBHOOK_URL=[https://your-domain.com/webhook/telegram](https://your-domain.com/webhook/telegram)
 ```
 
-### 3. Run with Docker (Recommended)
+### 3. Boot it up with Docker
 ```bash
 docker-compose up --build
 ```
 
-### 4. Local Development Setup
+Or run locally:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
@@ -70,18 +72,20 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-## Roadmap
+## What's Next
 
-- [x] Architecture spec and zero-UI webhook design
-- [ ] Core LangGraph state machine with `interrupt()` approval gate
-- [ ] PostgreSQL durability with `AsyncPostgresSaver` and crash-recovery test
-- [ ] FastAPI Telegram webhook integration
-- [ ] Dockerized deployment and stress-test post-mortem
-- [ ] v2: Reflexion self-correction loop on rejected actions and automated eval suite
+WhiteCrow is being built in public, one working milestone at a time:
 
-## Engineering Log
+- [x] Zero-UI Telegram architecture and spec
+- [ ] Core reasoning loop with hard approval pauses (`interrupt()`)
+- [ ] Crash-proof PostgreSQL state persistence
+- [ ] Live Telegram webhook integration
+- [ ] Self-correction loop (if you reject a draft with feedback, WhiteCrow rewrites and retries)
+- [ ] Real-world browser actions and expanded tool integrations
 
-Detailed architecture decisions, crash-recovery logs, and failure post-mortems are documented in the companion engineering teardown *(link coming soon)*.
+## Building in Public
+
+I am documenting the architecture, real failure modes, and engineering trade-offs as I build this. Follow the build log here *(link coming soon)*.
 
 ## License
 
